@@ -1,8 +1,7 @@
 module.exports = {
   ignoreFiles: [
-    "docs/**",
-    "docs",
     "CLAUDE.md",
+    "README.md",
     "web-ext-config.cjs",
   ],
 };
