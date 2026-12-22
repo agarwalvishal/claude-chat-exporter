@@ -24,8 +24,37 @@ for (const r of radios) {
 // v2.1.0: attachments ZIP toggle. Default must match background.js.
 const DEFAULT_DOWNLOAD_ATTACHMENTS = true;
 const attachBox = document.getElementById("downloadAttachments");
+// Attachments folder name. cleanFolderName() and the default come from
+// attachments-folder.js, which background.js uses too.
+const folderBox = document.getElementById("attachmentsFolder");
+const folderHint = document.getElementById("folderHint");
+folderBox.placeholder = DEFAULT_ATTACHMENTS_FOLDER;
+
+function showFolderHint() {
+  folderHint.textContent = `Files will be in ${cleanFolderName(folderBox.value)}/ — leave blank for ${DEFAULT_ATTACHMENTS_FOLDER}.`;
+}
+
 (async () => {
-  const { downloadAttachments = DEFAULT_DOWNLOAD_ATTACHMENTS } = await browser.storage.local.get("downloadAttachments");
+  const { downloadAttachments = DEFAULT_DOWNLOAD_ATTACHMENTS, attachmentsFolder = DEFAULT_ATTACHMENTS_FOLDER } =
+    await browser.storage.local.get(["downloadAttachments", "attachmentsFolder"]);
   attachBox.checked = downloadAttachments;
+  folderBox.value = attachmentsFolder;
+  folderBox.disabled = !downloadAttachments;
+  showFolderHint();
 })();
-attachBox.addEventListener("change", () => browser.storage.local.set({ downloadAttachments: attachBox.checked }));
+
+attachBox.addEventListener("change", () => {
+  folderBox.disabled = !attachBox.checked;
+  browser.storage.local.set({ downloadAttachments: attachBox.checked });
+});
+
+// Save on every keystroke, so closing the tab right after typing keeps the
+// name; tidy what's shown in the box once you leave it.
+folderBox.addEventListener("input", () => {
+  showFolderHint();
+  browser.storage.local.set({ attachmentsFolder: cleanFolderName(folderBox.value) });
+});
+folderBox.addEventListener("change", () => {
+  folderBox.value = cleanFolderName(folderBox.value);
+  showFolderHint();
+});

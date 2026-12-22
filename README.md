@@ -122,7 +122,9 @@ Because this reads Claude's source markdown directly, it automatically handles:
 
 Toolbar or sidebar — pick one in the extension's options page (`about:addons` → AIchat2MD → Preferences). Toolbar mode exports the instant you click the icon; sidebar mode opens a small panel with its own Export button.
 
-**Attachments** (on by default): also download a chat's images and files as `[Chat title] - attachments.zip`, containing an `_attachments/` folder the `.md` links to. Only created when the chat has attachments. Turn it off to keep links/labels only. Files that can't be downloaded keep a link or label in the `.md`, and you get a notification naming them.
+**Attachments** (on by default): also download a chat's images and files as `[Chat title] - attachments.zip`, containing a folder the `.md` links to. Only created when the chat has attachments. Turn it off to keep links/labels only. Files that can't be downloaded keep a link or label in the `.md`, and you get a notification naming them.
+
+**Attachments folder name** (default `_attachments`): what that folder is called, in both the ZIP and the `.md` links. Set it to whatever your vault uses, e.g. `@attachments`. It's a single folder name, not a path; characters that aren't allowed in folder names are removed.
 
 ## 🟢 Privacy & security
 

@@ -19,6 +19,21 @@
       line-height: 1.4;
     }
     input { margin-right: 8px; }
+    label[for="attachmentsFolder"] { margin-bottom: 4px; }
+    input[type="text"] {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 320px;
+      padding: 7px 9px;
+      background: #13201b;
+      color: #c9f5df;
+      border: 1px solid #2f5a47;
+      border-radius: 6px;
+      font: 13px ui-monospace, monospace;
+    }
+    input[type="text"]:focus { outline: 2px solid #3ddc84; outline-offset: 1px; }
+    input[type="text"]:disabled { opacity: 0.5; }
+    p.hint { font-size: 12px; line-height: 1.4; color: #8fae9e; margin: 6px 0 0; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -26,7 +41,11 @@
   <label><input type="radio" name="uiMode" value="toolbar"> Toolbar button — click it, exports immediately</label>
   <label><input type="radio" name="uiMode" value="sidebar"> Sidebar — click the toolbar icon to open a panel with an Export button</label>
   <h1 style="margin-top:18px">Attachments (Claude, ChatGPT, DeepSeek)</h1>
-  <label><input type="checkbox" id="downloadAttachments"> Also download images &amp; PDFs as a separate ZIP. Unzip it next to the .md — links point to its <code>_attachments/</code> folder. Off: they stay as links or labels, which only work while you're signed in.</label>
+  <label><input type="checkbox" id="downloadAttachments"> Also download images &amp; PDFs as a separate ZIP. Unzip it next to the .md — links point to the folder named below. Off: they stay as links or labels, which only work while you're signed in.</label>
+  <label for="attachmentsFolder">Attachments folder name</label>
+  <input type="text" id="attachmentsFolder" maxlength="100" spellcheck="false" autocomplete="off">
+  <p class="hint" id="folderHint"></p>
+  <script src="attachments-folder.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

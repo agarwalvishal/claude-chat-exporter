@@ -64,12 +64,15 @@ async function runExport(tab) {
       return { error: "Not a supported conversation page." };
     }
 
-    const { downloadAttachments = DEFAULT_DOWNLOAD_ATTACHMENTS } = await browser.storage.local.get("downloadAttachments");
+    const { downloadAttachments = DEFAULT_DOWNLOAD_ATTACHMENTS, attachmentsFolder } =
+      await browser.storage.local.get(["downloadAttachments", "attachmentsFolder"]);
+    // Used for both the ZIP's folder and the .md links, so they always match.
+    const folder = cleanFolderName(attachmentsFolder);
 
     const [injected] = await browser.scripting.executeScript({
       target: { tabId: tab.id },
       func: platform.func,
-      args: [{ downloadAttachments }],
+      args: [{ downloadAttachments, folderLink: folderLinkPath(folder) }],
     });
 
     const value = injected && injected.result;
@@ -81,8 +84,8 @@ async function runExport(tab) {
     if (mdResult.error) return mdResult;
 
     // Second download: the attachments ZIP, only when there's something in it.
-    // Unzipped next to the .md, its _attachments/ folder is what the links
-    // in the .md point at.
+    // Unzipped next to the .md, its attachments folder (named in settings) is
+    // what the links in the .md point at.
     const files = value.files || [];
     const failed = value.failed || [];
     if (failed.length) {
@@ -92,7 +95,7 @@ async function runExport(tab) {
     if (!files.length) return mdResult;
 
     const zipName = filename.replace(/\.md$/, " - attachments.zip");
-    const zipBytes = buildZip(files.map((f) => ({ path: `_attachments/${f.name}`, data: base64ToBytes(f.base64) })));
+    const zipBytes = buildZip(files.map((f) => ({ path: `${folder}/${f.name}`, data: base64ToBytes(f.base64) })));
     const zipResult = await saveFile(tab, { bytes: zipBytes, mime: "application/zip" }, zipName);
     if (zipResult.error) {
       notify("Attachments not saved", `${filename} was saved, but the attachments ZIP wasn't: ${zipResult.error}`);
@@ -421,7 +424,7 @@ async function exportClaude(opts = {}) {
     // extractions (.md/.docx/…) are inlined as a blockquote. New here: with
     // opts.downloadAttachments on, images and documents are fetched with
     // the signed-in session and returned as `files` for the background
-    // script to ZIP, and the .md links point at _attachments/<name> instead
+    // script to ZIP, and the .md links point at <folder>/<name> instead
     // of claude.ai URLs (which only load while signed in). A file that
     // fails to download keeps its claude.ai link.
     const toAbsolute = (u) => {
@@ -466,7 +469,7 @@ async function exportClaude(opts = {}) {
       if (name.toLowerCase().endsWith(want)) return name;
       return name.replace(/\.(png|jpe?g|webp|gif|avif|bmp)$/i, "") + want;
     };
-    const localLink = (name) => "_attachments/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
+    const localLink = (name) => opts.folderLink + "/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
     // Returns the link to use: local path if downloaded, else the remote URL.
     const fetchLocal = async (url, name) => {
       if (!url || !opts.downloadAttachments) return url;
@@ -628,7 +631,7 @@ async function exportChatGPT(opts = {}) {
       fr.onerror = () => reject(fr.error || new Error("couldn't read file"));
       fr.readAsDataURL(blob);
     });
-    const localLink = (name) => "_attachments/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
+    const localLink = (name) => opts.folderLink + "/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
     const escAlt = (s) => String(s).replace(/[[\]]/g, "\\$&");
     const formatBytes = (n) => {
       if (n == null || isNaN(n)) return null;
@@ -649,7 +652,7 @@ async function exportChatGPT(opts = {}) {
       return { blob, type };
     };
     // getBytes() -> { blob, type }. Returns { link, name }: link is the
-    // local _attachments/ path when saved, else `remote` (may be null).
+    // local attachments path when saved, else `remote` (may be null).
     const fetchLocal = async (rawName, getBytes, remote) => {
       if (!opts.downloadAttachments) return { link: remote || null, name: rawName };
       try {
@@ -1134,7 +1137,7 @@ async function exportDeepSeek(opts = {}) {
         fr.onerror = () => reject(fr.error || new Error("couldn't read file"));
         fr.readAsDataURL(blob);
       });
-      const localLink = (name) => "_attachments/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
+      const localLink = (name) => opts.folderLink + "/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
       const escAlt = (s) => String(s).replace(/[[\]]/g, "\\$&");
       const formatBytes = (n) => {
         if (n == null || isNaN(n)) return null;
@@ -1155,7 +1158,7 @@ async function exportDeepSeek(opts = {}) {
         return { blob, type };
       };
       // getBytes() -> { blob, type }. Returns { link, name }: link is the
-      // local _attachments/ path when saved, else `remote` (may be null).
+      // local attachments path when saved, else `remote` (may be null).
       const fetchLocal = async (rawName, getBytes, remote) => {
         if (!opts.downloadAttachments) return { link: remote || null, name: rawName };
         try {
